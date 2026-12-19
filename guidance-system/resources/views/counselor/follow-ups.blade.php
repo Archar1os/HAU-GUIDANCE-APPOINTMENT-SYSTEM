@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Follow-ups')
-@section('theme-color', '#800000')
+@section('theme-color', '#2e7d32') <!-- Changed to Green -->
 @section('page-title', 'Follow-up Monitoring')
 @section('role-title', 'Department Counselor')
 
@@ -13,40 +13,42 @@
 @endsection
 
 @section('content')
-    <div class="mb-4">
-        <h2 class="fw-bold mb-1">Follow-up Monitoring</h2>
-        <p class="text-muted mb-0">Track scheduled follow-ups and mark outcomes to maintain case continuity.</p>
+    <div class="mb-4 mt-2">
+        <h2 class="fw-bold mb-1" style="font-size: 2rem;">Follow-up Monitoring</h2>
+        <p class="text-muted mb-0" style="font-size: 1.05rem;">Track scheduled follow-ups and mark outcomes to maintain case continuity.</p>
     </div>
 
-    <div class="row g-4 mb-4">
-        <div class="col-md-4">
+    <!-- Mobile Responsive Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-md-4">
             <div class="card stat-card h-100 p-3">
                 <div class="d-flex justify-content-between align-items-center">
-                    <div><p class="text-muted mb-1 fw-semibold small">Scheduled</p><h2 class="mb-0 fw-bold">{{ $scheduledCount }}</h2></div>
+                    <div><p class="text-muted mb-1 fw-semibold small text-uppercase">Scheduled</p><h2 class="mb-0 fw-bold">{{ $scheduledCount }}</h2></div>
                     <div class="stat-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-calendar-event"></i></div>
                 </div>
             </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-12 col-md-4">
             <div class="card stat-card h-100 p-3">
                 <div class="d-flex justify-content-between align-items-center">
-                    <div><p class="text-muted mb-1 fw-semibold small">Completed</p><h2 class="mb-0 fw-bold">{{ $completedCount }}</h2></div>
+                    <div><p class="text-muted mb-1 fw-semibold small text-uppercase">Completed</p><h2 class="mb-0 fw-bold text-success">{{ $completedCount }}</h2></div>
                     <div class="stat-icon bg-success bg-opacity-10 text-success"><i class="bi bi-check-all"></i></div>
                 </div>
             </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-12 col-md-4">
             <div class="card stat-card h-100 p-3">
                 <div class="d-flex justify-content-between align-items-center">
-                    <div><p class="text-muted mb-1 fw-semibold small">Missed</p><h2 class="mb-0 fw-bold">{{ $missedCount }}</h2></div>
+                    <div><p class="text-muted mb-1 fw-semibold small text-uppercase">Missed</p><h2 class="mb-0 fw-bold text-danger">{{ $missedCount }}</h2></div>
                     <div class="stat-icon bg-danger bg-opacity-10 text-danger"><i class="bi bi-x-circle"></i></div>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="card border-0 shadow-sm">
-        <div class="card-body p-0">
+    <!-- Follow-ups Table -->
+    <div class="table-container">
+        <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead>
                     <tr>
@@ -66,49 +68,29 @@
                                     <div class="fw-semibold">{{ $f->student->name }}</div>
                                 </div>
                             </td>
-                            <td class="small">{{ $f->scheduled_at->format('M d, Y H:i') }}</td>
+                            <td class="small fw-semibold">{{ $f->scheduled_at->format('M d, Y h:i A') }}</td>
                             <td class="small text-muted">{{ Str::limit($f->reason, 60) }}</td>
                             <td>
                                 @php $colors = ['Scheduled'=>'warning','Completed'=>'success','Missed'=>'danger','Cancelled'=>'secondary']; @endphp
-                                <span class="badge bg-{{ $colors[$f->status] ?? 'secondary' }}">{{ $f->status }}</span>
+                                <span class="badge badge-soft-{{ $colors[$f->status] ?? 'secondary' }}">{{ $f->status }}</span>
                             </td>
                             <td class="text-end pe-4">
                                 @if($f->status === 'Scheduled')
-                                    <button class="btn btn-sm btn-success fw-bold" data-bs-toggle="modal" data-bs-target="#completeModal{{ $f->id }}">
-                                        <i class="bi bi-check-lg"></i> Complete
-                                    </button>
-                                    <form method="POST" action="/counselor/follow-ups/{{ $f->id }}/missed" class="d-inline" onsubmit="return confirm('Mark as missed?')">
-                                        @csrf
-                                        <button class="btn btn-sm btn-outline-danger fw-bold" title="Mark missed"><i class="bi bi-x-lg"></i></button>
-                                    </form>
-                                    <form method="POST" action="/counselor/follow-ups/{{ $f->id }}/cancel" class="d-inline" onsubmit="return confirm('Cancel this follow-up?')">
-                                        @csrf
-                                        <button class="btn btn-sm btn-outline-secondary fw-bold" title="Cancel"><i class="bi bi-slash-circle"></i></button>
-                                    </form>
-
-                                    <div class="modal fade" id="completeModal{{ $f->id }}" tabindex="-1">
-                                        <div class="modal-dialog modal-dialog-centered">
-                                            <div class="modal-content">
-                                                <form method="POST" action="/counselor/follow-ups/{{ $f->id }}/complete">
-                                                    @csrf
-                                                    <div class="modal-header bg-success bg-opacity-10">
-                                                        <h5 class="modal-title fw-bold text-success"><i class="bi bi-check-all me-2"></i>Complete Follow-up</h5>
-                                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                                    </div>
-                                                    <div class="modal-body">
-                                                        <p class="text-muted mb-3">Student: <strong class="text-dark">{{ $f->student->name }}</strong></p>
-                                                        <label class="form-label fw-bold">Outcome Notes</label>
-                                                        <textarea name="notes" class="form-control" rows="3" placeholder="How did the follow-up go?"></textarea>
-                                                    </div>
-                                                    <div class="modal-footer">
-                                                        <button type="submit" class="btn btn-success fw-bold">Mark as Completed</button>
-                                                    </div>
-                                                </form>
-                                            </div>
-                                        </div>
+                                    <div class="d-flex gap-1 justify-content-end">
+                                        <button class="btn btn-sm btn-success fw-bold" style="border-radius: 8px;" data-bs-toggle="modal" data-bs-target="#completeModal{{ $f->id }}">
+                                            <i class="bi bi-check-lg"></i> Complete
+                                        </button>
+                                        <form method="POST" action="/counselor/follow-ups/{{ $f->id }}/missed" class="d-inline" onsubmit="return confirm('Mark as missed?')">
+                                            @csrf
+                                            <button class="btn btn-sm btn-outline-danger fw-bold" style="border-radius: 8px;" title="Mark missed"><i class="bi bi-x-lg"></i></button>
+                                        </form>
+                                        <form method="POST" action="/counselor/follow-ups/{{ $f->id }}/cancel" class="d-inline" onsubmit="return confirm('Cancel this follow-up?')">
+                                            @csrf
+                                            <button class="btn btn-sm btn-outline-secondary fw-bold" style="border-radius: 8px;" title="Cancel"><i class="bi bi-slash-circle"></i></button>
+                                        </form>
                                     </div>
                                 @else
-                                    <span class="text-muted small">
+                                    <span class="text-muted small fst-italic">
                                         @if($f->completed_at) Completed {{ $f->completed_at->diffForHumans() }} @else — @endif
                                     </span>
                                 @endif
@@ -117,8 +99,11 @@
                     @empty
                         <tr>
                             <td colspan="5" class="text-center py-5 text-muted">
-                                <i class="bi bi-arrow-repeat fs-2 d-block mb-2"></i>
-                                No follow-ups scheduled yet.
+                                <div class="bg-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3 shadow-sm" style="width: 80px; height: 80px;">
+                                    <i class="bi bi-arrow-repeat fs-1 text-muted"></i>
+                                </div>
+                                <h5 class="fw-bold">No follow-ups scheduled yet</h5>
+                                <p class="small mb-0">When you schedule a follow-up from a completed session, it will appear here.</p>
                             </td>
                         </tr>
                     @endforelse
@@ -126,4 +111,32 @@
             </table>
         </div>
     </div>
+
+    {{-- Modals Moved Outside the Table (This prevents them from getting cut off on mobile) --}}
+    @foreach($followUps as $f)
+        @if($f->status === 'Scheduled')
+            <div class="modal fade" id="completeModal{{ $f->id }}" tabindex="-1">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content border-0 shadow" style="border-radius: 20px;">
+                        <form method="POST" action="/counselor/follow-ups/{{ $f->id }}/complete">
+                            @csrf
+                            <div class="modal-header bg-success bg-opacity-10 border-0 pb-0">
+                                <h5 class="modal-title fw-bold text-success"><i class="bi bi-check-all me-2"></i>Complete Follow-up</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body pt-3">
+                                <p class="text-muted mb-3 small">Student: <strong class="text-dark">{{ $f->student->name }}</strong></p>
+                                <label class="form-label fw-bold">Outcome Notes</label>
+                                <textarea name="notes" class="form-control" rows="3" placeholder="How did the follow-up go?"></textarea>
+                            </div>
+                            <div class="modal-footer border-0 pt-0">
+                                <button type="button" class="btn btn-light fw-bold" data-bs-dismiss="modal">Cancel</button>
+                                <button type="submit" class="btn btn-success fw-bold">Mark as Completed</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        @endif
+    @endforeach
 @endsection

@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Reports & Analytics')
-@section('theme-color', '#800000')
+@section('theme-color', '#2e7d32')
 @section('page-title', 'Reports & Analytics')
 @section('role-title', 'Head of Guidance')
 
@@ -16,127 +16,65 @@
 @endsection
 
 @section('content')
-    <div class="mb-4">
-        <h2 class="fw-bold mb-1">Reports & Analytics</h2>
-        <p class="text-muted mb-0">Data-driven insights for the Guidance and Counseling Office.</p>
+    <div class="mb-4 mt-2">
+        <h2 class="fw-bold mb-1" style="font-size: 2rem;">Reports & Analytics</h2>
+        <p class="text-muted mb-0">High-level insights on appointment volumes and counselor workloads.</p>
     </div>
 
-    {{-- Status Distribution --}}
     <div class="row g-4 mb-4">
-        @php
-            $total = $statusCounts->sum() ?: 1;
-            $statusMeta = [
-                'Pending' => ['warning', 'hourglass-split'],
-                'Confirmed' => ['success', 'calendar-check'],
-                'Completed' => ['primary', 'check-all'],
-                'Cancelled' => ['danger', 'x-circle'],
-                'Rescheduled' => ['info', 'arrow-repeat'],
-            ];
-        @endphp
-        @foreach($statusMeta as $status => [$color, $icon])
-            @php $count = $statusCounts[$status] ?? 0; $pct = round(($count / $total) * 100); @endphp
-            <div class="col-md">
-                <div class="card stat-card h-100 p-3">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <p class="text-muted mb-0 fw-semibold small">{{ $status }}</p>
-                        <div class="stat-icon bg-{{ $color }} bg-opacity-10 text-{{ $color }}"><i class="bi bi-{{ $icon }}"></i></div>
+        <!-- Overall Status -->
+        <div class="col-md-4">
+            <div class="card stat-card h-100 p-4">
+                <h5 class="fw-bold mb-4" style="font-family: 'Playfair Display', serif;">Appointments by Status</h5>
+                @foreach($statusCounts as $status => $count)
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="fw-semibold">{{ $status }}</span>
+                        <span class="badge bg-secondary rounded-pill px-3">{{ $count }}</span>
                     </div>
-                    <h2 class="fw-bold mb-0">{{ $count }}</h2>
-                    <div class="progress mt-2" style="height:6px;">
-                        <div class="progress-bar bg-{{ $color }}" style="width: {{ $pct }}%"></div>
-                    </div>
-                    <small class="text-muted">{{ $pct }}% of total</small>
-                </div>
+                @endforeach
             </div>
-        @endforeach
+        </div>
+        
+        <!-- Monthly Trends -->
+        <div class="col-md-4">
+            <div class="card stat-card h-100 p-4">
+                <h5 class="fw-bold mb-4" style="font-family: 'Playfair Display', serif;">Last 6 Months</h5>
+                @forelse($monthly as $month => $count)
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="fw-semibold">{{ \Carbon\Carbon::parse($month . '-01')->format('F Y') }}</span>
+                        <span class="badge badge-soft-success rounded-pill px-3">{{ $count }}</span>
+                    </div>
+                @empty
+                    <p class="text-muted small">No data available.</p>
+                @endforelse
+            </div>
+        </div>
+
+        <!-- Feedback -->
+        <div class="col-md-4">
+            <div class="card stat-card h-100 p-4 text-center d-flex flex-column justify-content-center">
+                <h5 class="fw-bold mb-3" style="font-family: 'Playfair Display', serif;">Student Feedback</h5>
+                <h1 class="display-3 fw-bold text-success mb-0">{{ number_format($feedbackAvg, 1) }}</h1>
+                <p class="text-muted fw-semibold">Average Rating (out of 5)</p>
+            </div>
+        </div>
     </div>
 
-    <div class="row g-4">
-        {{-- Counselor Workload --}}
-        <div class="col-lg-6">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-header bg-white pt-4 px-4 pb-0 border-bottom-0">
-                    <h5 class="fw-bold"><i class="bi bi-bar-chart me-2 text-muted"></i>Counselor Workload</h5>
-                </div>
-                <div class="card-body p-4">
-                    @php $maxLoad = $workload->max('total') ?: 1; @endphp
+    <!-- Workload Table -->
+    <div class="table-container mt-4">
+        <div class="px-4 pt-4 pb-2"><h5 class="fw-bold"><i class="bi bi-person-lines-fill me-2 text-muted"></i>Counselor Workload</h5></div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th class="ps-4">Counselor</th><th>Total Appointments Handled</th></tr></thead>
+                <tbody>
                     @foreach($workload as $w)
-                        @php $pct = round(($w->total / $maxLoad) * 100); @endphp
-                        <div class="mb-3">
-                            <div class="d-flex justify-content-between mb-1">
-                                <span class="fw-semibold small">{{ $w->name }}</span>
-                                <span class="text-muted small">{{ $w->total }} appointments</span>
-                            </div>
-                            <div class="progress" style="height:8px;">
-                                <div class="progress-bar" style="width: {{ $pct }}%; background-color: var(--theme-color);"></div>
-                            </div>
-                        </div>
+                        <tr>
+                            <td class="ps-4 fw-semibold">{{ $w->name }}</td>
+                            <td><span class="badge bg-secondary rounded-pill px-3">{{ $w->total }}</span></td>
+                        </tr>
                     @endforeach
-                </div>
-            </div>
-        </div>
-
-        {{-- Monthly Trend --}}
-        <div class="col-lg-6">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-header bg-white pt-4 px-4 pb-0 border-bottom-0">
-                    <h5 class="fw-bold"><i class="bi bi-graph-up me-2 text-muted"></i>Last 6 Months</h5>
-                </div>
-                <div class="card-body p-4">
-                    @php $maxMonthly = $monthly->max() ?: 1; @endphp
-                    <div class="d-flex align-items-end gap-2" style="height: 200px;">
-                        @foreach($monthly as $month => $count)
-                            @php $height = round(($count / $maxMonthly) * 100); @endphp
-                            <div class="flex-fill text-center" style="height: 100%; display: flex; flex-direction: column; justify-content: flex-end;">
-                                <div class="small fw-bold mb-1">{{ $count }}</div>
-                                <div style="height: {{ $height }}%; background-color: var(--theme-color); border-radius: 6px 6px 0 0; min-height: 8px; opacity: 0.85;"></div>
-                                <div class="small text-muted mt-1">{{ \Carbon\Carbon::createFromFormat('Y-m', $month)->format('M') }}</div>
-                            </div>
-                        @endforeach
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {{-- Feedback Summary --}}
-        <div class="col-lg-6">
-            <div class="card border-0 shadow-sm">
-                <div class="card-header bg-white pt-4 px-4 pb-0 border-bottom-0">
-                    <h5 class="fw-bold"><i class="bi bi-star me-2 text-muted"></i>Student Feedback</h5>
-                </div>
-                <div class="card-body p-4">
-                    @if($feedbackAvg > 0)
-                        <div class="text-center">
-                            <h1 class="display-3 fw-bold" style="color: var(--theme-color);">{{ number_format($feedbackAvg, 1) }}</h1>
-                            <div class="mb-2">
-                                @for($i = 1; $i <= 5; $i++)
-                                    <i class="bi bi-star{{ $i <= round($feedbackAvg) ? '-fill' : '' }} fs-4" style="color: #f5b301;"></i>
-                                @endfor
-                            </div>
-                            <p class="text-muted small">Average rating from post-session feedback</p>
-                        </div>
-                    @else
-                        <div class="text-center py-5 text-muted">
-                            <i class="bi bi-chat-square-text fs-1 d-block mb-2"></i>
-                            No feedback received yet.
-                        </div>
-                    @endif
-                </div>
-            </div>
-        </div>
-
-        {{-- Export --}}
-        <div class="col-lg-6">
-            <div class="card border-0 shadow-sm">
-                <div class="card-header bg-white pt-4 px-4 pb-0 border-bottom-0">
-                    <h5 class="fw-bold"><i class="bi bi-download me-2 text-muted"></i>Export Reports</h5>
-                </div>
-                <div class="card-body p-4">
-                    <p class="text-muted small">Generate printable reports for office records and administrative meetings.</p>
-                    <button class="btn btn-outline-dark w-100 mb-2" onclick="window.print()"><i class="bi bi-printer me-2"></i> Print This Page</button>
-                    <a href="/head/appointments" class="btn btn-outline-dark w-100"><i class="bi bi-table me-2"></i> View Full Appointment Table</a>
-                </div>
-            </div>
+                </tbody>
+            </table>
         </div>
     </div>
 @endsection

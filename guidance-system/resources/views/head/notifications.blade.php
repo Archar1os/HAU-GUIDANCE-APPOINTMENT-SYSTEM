@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Notification Log')
-@section('theme-color', '#800000')
+@section('theme-color', '#2e7d32')
 @section('page-title', 'Notification Log')
 @section('role-title', 'Head of Guidance')
 
@@ -16,80 +16,57 @@
 @endsection
 
 @section('content')
-    <div class="mb-4">
-        <h2 class="fw-bold mb-1">Notification Log</h2>
-        <p class="text-muted mb-0">Track email, SMS, and Microsoft Teams delivery attempts (FR-15).</p>
+    <div class="mb-4 mt-2">
+        <h2 class="fw-bold mb-1" style="font-size: 2rem;">Notification Log</h2>
+        <p class="text-muted mb-0">Monitor Email, SMS, and Teams notification delivery statuses.</p>
     </div>
 
-    <form method="GET" class="card border-0 shadow-sm p-3 mb-4">
-        <div class="row g-2 align-items-end">
+    <div class="card border-0 shadow-sm mb-4 bg-white p-3" style="border-radius: 15px;">
+        <form method="GET" action="/head/notifications" class="row g-2 align-items-end">
             <div class="col-md-4">
-                <label class="form-label small fw-bold text-muted">Channel</label>
                 <select name="channel" class="form-select form-select-sm">
                     <option value="">All Channels</option>
-                    @foreach(['email','sms','teams'] as $c)
-                        <option value="{{ $c }}" @selected(request('channel') == $c)>{{ strtoupper($c) }}</option>
+                    @foreach(['Email', 'SMS', 'Teams'] as $ch)
+                        <option value="{{ $ch }}" @selected(request('channel') == $ch)>{{ $ch }}</option>
                     @endforeach
                 </select>
             </div>
             <div class="col-md-4">
-                <label class="form-label small fw-bold text-muted">Status</label>
                 <select name="status" class="form-select form-select-sm">
                     <option value="">All Statuses</option>
-                    @foreach(['Queued','Sent','Failed'] as $s)
-                        <option value="{{ $s }}" @selected(request('status') == $s)>{{ $s }}</option>
-                    @endforeach
+                    <option value="Sent" @selected(request('status') == 'Sent')>Sent</option>
+                    <option value="Failed" @selected(request('status') == 'Failed')>Failed</option>
                 </select>
             </div>
-            <div class="col-md-4 d-flex gap-2">
-                <button class="btn btn-primary-custom btn-sm w-100">Filter</button>
-                <a href="/head/notifications" class="btn btn-outline-secondary btn-sm">Reset</a>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-sm text-white w-100 fw-bold" style="background-color: var(--theme-color); border-radius: 8px;">Filter Logs</button>
             </div>
-        </div>
-    </form>
+        </form>
+    </div>
 
-    <div class="card border-0 shadow-sm">
-        <div class="card-body p-0">
+    <div class="table-container">
+        <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th class="ps-4">Sent At</th>
-                        <th>Recipient</th>
-                        <th>Channel</th>
-                        <th>Event</th>
-                        <th>Subject</th>
-                        <th>Status</th>
-                    </tr>
-                </thead>
+                <thead><tr><th class="ps-4">Timestamp</th><th>Recipient</th><th>Channel</th><th>Status</th><th class="pe-4">Message/Event</th></tr></thead>
                 <tbody>
-                    @forelse($notifications as $n)
+                    @forelse($notifications as $notif)
                         <tr>
-                            <td class="ps-4 small text-muted">{{ $n->created_at->format('M d, Y H:i') }}</td>
+                            <td class="ps-4 small">{{ $notif->created_at->format('M d, Y h:i A') }}</td>
+                            <td class="fw-semibold small">{{ $notif->recipient->name ?? 'Unknown' }}</td>
+                            <td><span class="badge bg-secondary">{{ $notif->channel }}</span></td>
                             <td>
-                                <div class="fw-semibold small">{{ $n->recipient->name ?? '—' }}</div>
-                                <div class="text-muted small">{{ $n->recipient->email ?? '' }}</div>
+                                @if($notif->status == 'Sent') <span class="badge badge-soft-success">Sent</span>
+                                @elseif($notif->status == 'Failed') <span class="badge badge-soft-danger">Failed</span>
+                                @else <span class="badge bg-secondary">{{ $notif->status }}</span> @endif
                             </td>
-                            <td>
-                                @php
-                                    $icons = ['email'=>'envelope','sms'=>'chat-dots','teams'=>'microsoft-teams'];
-                                @endphp
-                                <span class="badge bg-info bg-opacity-10 text-info border border-info">
-                                    <i class="bi bi-{{ $icons[$n->channel] ?? 'bell' }} me-1"></i>{{ strtoupper($n->channel) }}
-                                </span>
-                            </td>
-                            <td class="small">{{ $n->event_type }}</td>
-                            <td class="small text-muted">{{ $n->subject ?? '—' }}</td>
-                            <td>
-                                @php $sc = ['Queued'=>'warning','Sent'=>'success','Failed'=>'danger'][$n->status] ?? 'secondary'; @endphp
-                                <span class="badge bg-{{ $sc }}">{{ $n->status }}</span>
-                            </td>
+                            <td class="small text-muted pe-4 text-truncate" style="max-width: 300px;">{{ $notif->message ?? $notif->event_type }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="text-center py-5 text-muted">No notifications sent yet.</td></tr>
+                        <tr><td colspan="5" class="text-center py-5 text-muted">No notifications found.</td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
+        @if($notifications->hasPages()) <div class="mt-4">{{ $notifications->links() }}</div> @endif
     </div>
-    <div class="mt-3">{{ $notifications->links() }}</div>
 @endsection

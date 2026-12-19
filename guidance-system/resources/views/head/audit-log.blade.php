@@ -1,8 +1,8 @@
 @extends('layouts.app')
 
 @section('title', 'Audit Log')
-@section('theme-color', '#800000')
-@section('page-title', 'Audit Log')
+@section('theme-color', '#2e7d32')
+@section('page-title', 'System Audit Log')
 @section('role-title', 'Head of Guidance')
 
 @section('sidebar-links')
@@ -16,66 +16,53 @@
 @endsection
 
 @section('content')
-    <div class="mb-4">
-        <h2 class="fw-bold mb-1">Audit Log</h2>
-        <p class="text-muted mb-0">A tamper-evident trail of sensitive actions performed in the system (RA 10173 compliance).</p>
+    <div class="mb-4 mt-2">
+        <h2 class="fw-bold mb-1" style="font-size: 2rem;">Audit Log</h2>
+        <p class="text-muted mb-0">Track all sensitive actions for accountability (RA 10173 Compliance).</p>
     </div>
 
-    <form method="GET" class="card border-0 shadow-sm p-3 mb-4">
-        <div class="row g-2 align-items-end">
+    <div class="card border-0 shadow-sm mb-4 bg-white p-3" style="border-radius: 15px;">
+        <form method="GET" action="/head/audit-log" class="row g-2 align-items-end">
             <div class="col-md-4">
-                <label class="form-label small fw-bold text-muted">Event Type</label>
                 <select name="event_type" class="form-select form-select-sm">
-                    <option value="">All Events</option>
-                    @foreach($eventTypes as $t)
-                        <option value="{{ $t }}" @selected(request('event_type') == $t)>{{ $t }}</option>
+                    <option value="">All Event Types</option>
+                    @foreach($eventTypes as $type)
+                        <option value="{{ $type }}" @selected(request('event_type') == $type)>{{ ucwords(str_replace('_', ' ', $type)) }}</option>
                     @endforeach
                 </select>
             </div>
             <div class="col-md-4">
-                <label class="form-label small fw-bold text-muted">Actor</label>
                 <select name="actor_id" class="form-select form-select-sm">
-                    <option value="">All Users</option>
-                    @foreach($actors as $a)
-                        <option value="{{ $a->id }}" @selected(request('actor_id') == $a->id)>{{ $a->name }}</option>
+                    <option value="">All Actors</option>
+                    @foreach($actors as $actor)
+                        <option value="{{ $actor->id }}" @selected(request('actor_id') == $actor->id)>{{ $actor->name }}</option>
                     @endforeach
                 </select>
             </div>
-            <div class="col-md-4 d-flex gap-2">
-                <button class="btn btn-primary-custom btn-sm w-100">Filter</button>
-                <a href="/head/audit-log" class="btn btn-outline-secondary btn-sm">Reset</a>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-sm text-white w-100 fw-bold" style="background-color: var(--theme-color); border-radius: 8px;">Filter Logs</button>
             </div>
-        </div>
-    </form>
+        </form>
+    </div>
 
-    <div class="card border-0 shadow-sm">
-        <div class="card-body p-0">
+    <div class="table-container">
+        <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th class="ps-4">Timestamp</th>
-                        <th>Actor</th>
-                        <th>Event</th>
-                        <th>Description</th>
-                    </tr>
-                </thead>
+                <thead><tr><th class="ps-4">Timestamp</th><th>Actor</th><th>Event</th><th class="pe-4">Description</th></tr></thead>
                 <tbody>
                     @forelse($logs as $log)
                         <tr>
-                            <td class="ps-4 small text-muted">{{ $log->created_at->format('M d, Y H:i') }}</td>
-                            <td>
-                                <div class="fw-semibold small">{{ $log->actor->name ?? 'System' }}</div>
-                                <div class="text-muted small">{{ $log->ip_address ?? '' }}</div>
-                            </td>
+                            <td class="ps-4 small">{{ $log->created_at->format('M d, Y h:i A') }}</td>
+                            <td class="fw-semibold small">{{ $log->actor->name ?? 'System' }}</td>
                             <td><span class="badge bg-secondary">{{ $log->event_type }}</span></td>
-                            <td class="small">{{ $log->description }}</td>
+                            <td class="small text-muted pe-4">{{ $log->description }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="4" class="text-center py-5 text-muted">No audit events yet.</td></tr>
+                        <tr><td colspan="4" class="text-center py-5 text-muted">No logs found.</td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
+        @if($logs->hasPages()) <div class="mt-4">{{ $logs->links() }}</div> @endif
     </div>
-    <div class="mt-3">{{ $logs->links() }}</div>
 @endsection

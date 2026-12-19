@@ -79,6 +79,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/head/settings', [ProfileController::class, 'headSettings']);
 
         Route::get('/head/counselors', [HeadController::class, 'counselors']);
+        
+        // NEW: Route to create a counselor account
+        Route::post('/head/create-counselor', [HeadController::class, 'createCounselor']); 
+        
         Route::post('/head/counselors/assign', [HeadController::class, 'assignCounselor']);
         Route::post('/head/counselors/reassign/{user}', [HeadController::class, 'reassignCounselor']);
 

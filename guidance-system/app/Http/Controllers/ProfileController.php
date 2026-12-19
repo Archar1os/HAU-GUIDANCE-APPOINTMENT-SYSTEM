@@ -29,7 +29,6 @@ class ProfileController extends Controller
         return back()->with('success', 'Profile updated successfully!');
     }
 
-    // Update Password (Works for ALL roles)
     public function updatePassword(Request $request) {
         $request->validate([
             'current_password' => 'required',
@@ -44,8 +43,9 @@ class ProfileController extends Controller
         }
 
         $user->password = Hash::make($request->password);
+        $user->needs_password_change = false; // <--- TURNS OFF THE FLAG
         $user->save();
 
-        return back()->with('success', 'Password changed successfully!');
+        return back()->with('success', 'Password changed successfully! You can now use the system.');
     }
 }

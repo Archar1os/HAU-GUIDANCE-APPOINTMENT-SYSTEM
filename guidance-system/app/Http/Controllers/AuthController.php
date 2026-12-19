@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Support\Str;
 use App\Models\User;
 
 class AuthController extends Controller
@@ -23,7 +24,6 @@ class AuthController extends Controller
         ]);
 
         if (Auth::attempt($credentials)) {
-            // Check if account is suspended
             if (Auth::user()->account_status === 'Suspended') {
                 Auth::logout();
                 return back()->withErrors(['email' => 'Your account has been suspended by the IT Admin.']);
@@ -54,43 +54,49 @@ class AuthController extends Controller
         return view('auth.register');
     }
 
-    // 4. Handle the Register Form
+    // 4. Handle the Register Form (Auto-generate Temp Password)
     public function register(Request $request)
     {
-        // 1. Validate the request
         $request->validate([
-            'name' => 'required|string|max:255',
+            'last_name' => 'required|string|max:255',
+            'first_name' => 'required|string|max:255',
             'email' => [
-                'required',
-                'string',
-                'email',
-                'max:255',
-                'unique:users',
+                'required', 'string', 'email', 'max:255', 'unique:users',
                 'regex:/^[a-zA-Z0-9._%+-]+@student\.hau\.edu\.ph$/'
             ],
             'student_identifier' => 'required|string|max:50|unique:users',
-            'password' => 'required|string|min:8|confirmed',
+            'department' => 'required|string|max:120',
         ], [
             'email.regex' => 'You must use your official HAU student email (@student.hau.edu.ph).',
         ]);
 
-        // 2. Create the user
+        // Generate a temporary password (e.g., "Hau-7fK9pQ2")
+        $tempPassword = 'Hau-' . Str::random(6);
+        $fullName = $request->first_name . ' ' . $request->last_name;
+
         $user = User::create([
-            'name' => $request->name,
+            'name' => $fullName,
             'email' => $request->email,
             'student_identifier' => $request->student_identifier,
-            'password' => Hash::make($request->password),
+            'department' => $request->department,
+            'password' => Hash::make($tempPassword),
             'role' => 'student',
             'account_status' => 'Active',
         ]);
 
-        // 3. Trigger the verification email
+        // Trigger verification email
         event(new Registered($user));
 
-        // 4. Log them in and redirect
+        // Log them in
         Auth::login($user);
 
-        return redirect('/student')->with('success', 'Welcome! Please check your email to verify your account.');
+        // For local testing/demo, we flash the temporary password to the screen.
+        // In production, this would ONLY be sent via email.
+        return redirect('/student')->with('success', 
+            "Account created! <br><br> 
+            <strong>For Testing/Demo purposes:</strong> Your temporary password is <code class='bg-dark text-warning px-2 py-1 rounded fs-6'>{$tempPassword}</code> <br><br>
+            Please check your email to verify your account."
+        );
     }
     
     // 5. Handle Logout

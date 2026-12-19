@@ -130,8 +130,6 @@ class HeadController extends Controller
         ));
     }
 
-    // ... (counselors, assignCounselor, reassignCounselor, reports, auditLog, notifications methods remain EXACTLY the same as before) ...
-
     public function counselors()
     {
         $counselors = User::where('role', 'counselor')->get()->map(function ($c) {
@@ -249,5 +247,58 @@ class HeadController extends Controller
         if ($request->filled('status')) { $query->where('status', $request->status); }
         $notifications = $query->paginate(30)->withQueryString();
         return view('head.notifications', compact('notifications'));
+    }
+
+    public function createCounselor(Request $request)
+    {
+        // 1. Validate the inputs
+        $request->validate([
+            'last_name' => 'required|string|max:255',
+            'first_name' => 'required|string|max:255',
+            'email' => [
+                'required', 'string', 'email', 'max:255', 'unique:users',
+                'ends_with:@hau.edu.ph'
+            ],
+            'department' => 'required|string',
+        ]);
+
+        // 2. Format Name and Generate Password
+        $fullName = $request->last_name . ', ' . $request->first_name;
+        $generatedPassword = 'HAU@' . substr(str_shuffle('1234567890abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'), 0, 5);
+
+        // 3. Create the User (Counselor)
+        $counselor = User::create([
+            'name' => $fullName,
+            'email' => $request->email,
+            'password' => \Illuminate\Support\Facades\Hash::make($generatedPassword),
+            'role' => 'counselor',
+            'department' => $request->department,
+            'email_verified_at' => now(),
+            'account_status' => 'Active',
+            'needs_password_change' => true // Forces password change on first login
+        ]);
+
+        // 4. Create the initial assignment record (For Audit Trail)
+        CounselorAssignment::create([
+            'counselor_user_id'  => $counselor->id,
+            'department'         => $request->department,
+            'effective_from'     => now(),
+            'changed_by_user_id' => Auth::id(),
+            'change_type'        => 'initial_assignment',
+            'reason'             => 'Account created by Head of Guidance',
+        ]);
+
+        // 5. Log the action to the Audit Log
+        AuditLog::create([
+            'actor_user_id' => Auth::id(), 
+            'event_type'    => 'counselor_created',
+            'model_type'    => 'User', 
+            'model_id'      => $counselor->id,
+            'description'   => "Created counselor {$fullName} for {$request->department}",
+            'ip_address'    => $request->ip(),
+        ]);
+
+        // 6. Send success message back to the dashboard (includes the generated password)
+        return back()->with('success', "Counselor account created! The generated password is: <strong>{$generatedPassword}</strong>");
     }
 }
